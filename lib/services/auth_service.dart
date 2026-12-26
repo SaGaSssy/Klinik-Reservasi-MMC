@@ -199,41 +199,75 @@ class AuthService {
   String _hash(String kode, String uid) =>
       sha256.convert(utf8.encode('$uid:$kode')).toString();
 
-  /// Membuat kode OTP 6 digit lalu mengirimnya ke email.
-  /// Mengembalikan kode bila MODE DEMO (EmailJS belum diatur), selain itu null.
-  Future<String?> kirimOtp(UserProfile p) async {
+  /// Membuat kode OTP 6 digit lalu mengirimnya lewat EmailJS ke email pasien
+  /// yang diisi saat registrasi (`to_email`). Gmail yang terhubung ke EmailJS
+  /// hanya menjadi pengirim. Kode tidak pernah dikembalikan ke layar.
+  Future<void> kirimOtp(UserProfile p) async {
+    if (!Konfig.otpLewatEmail) {
+      throw Exception('Layanan email OTP belum diatur. Hubungi admin klinik.');
+    }
+    final tujuan = p.email.trim();
+    if (tujuan.isEmpty) {
+      throw Exception('Email akun tidak ditemukan. Silakan daftar ulang.');
+    }
     final kode = (Random.secure().nextInt(900000) + 100000).toString();
-    await _db.collection('otp').doc(p.uid).set({
+    final ref = _db.collection('otp').doc(p.uid);
+    // Kode baru menggantikan kode lama, jadi kode sebelumnya otomatis hangus.
+    await ref.set({
       'hash': _hash(kode, p.uid),
       'kadaluarsa': Timestamp.fromDate(
         DateTime.now().add(Konfig.masaBerlakuOtp),
       ),
       'percobaan': 0,
     });
-    if (!Konfig.otpLewatEmail) return kode;
-    final res = await http.post(
-      Uri.parse('https://api.emailjs.com/api/v1.0/email/send'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'service_id': Konfig.emailjsServiceId,
-        'template_id': Konfig.emailjsTemplateId,
-        'user_id': Konfig.emailjsPublicKey,
-        if (Konfig.emailjsPrivateKey.isNotEmpty)
-          'accessToken': Konfig.emailjsPrivateKey,
-        'template_params': {
-          'to_email': p.email,
-          'to_name': p.nama,
-          'otp': kode,
-          'menit': Konfig.masaBerlakuOtp.inMinutes,
-        },
-      }),
-    );
-    if (res.statusCode != 200) {
+    http.Response res;
+    try {
+      res = await http
+          .post(
+            Uri.parse('https://api.emailjs.com/api/v1.0/email/send'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'service_id': Konfig.emailjsServiceId,
+              'template_id': Konfig.emailjsTemplateId,
+              'user_id': Konfig.emailjsPublicKey,
+              if (Konfig.emailjsPrivateKey.isNotEmpty)
+                'accessToken': Konfig.emailjsPrivateKey,
+              'template_params': {
+                'to_email': tujuan,
+                'to_name': p.nama,
+                'otp': kode,
+                'menit': Konfig.masaBerlakuOtp.inMinutes,
+              },
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+    } catch (_) {
+      await ref.delete();
       throw Exception(
-        'Gagal mengirim email OTP (${res.statusCode}): ${res.body}',
+        'Gagal mengirim email OTP. Periksa koneksi internet lalu coba lagi.',
       );
     }
-    return null;
+    if (res.statusCode != 200) {
+      await ref.delete();
+      throw Exception(_pesanGagalEmail(res.statusCode, res.body));
+    }
+  }
+
+  static String _pesanGagalEmail(int status, String body) {
+    final b = body.toLowerCase();
+    if (b.contains('non-browser')) {
+      return 'Gagal mengirim email OTP: aktifkan "Allow EmailJS API for '
+          'non-browser applications" di EmailJS (Account → Security).';
+    }
+    if (b.contains('recipient')) {
+      return 'Gagal mengirim email OTP: kolom "To Email" di template EmailJS '
+          'harus diisi {{to_email}}.';
+    }
+    if (status == 429 || b.contains('limit')) {
+      return 'Gagal mengirim email OTP: batas kiriman email tercapai. '
+          'Coba lagi nanti.';
+    }
+    return 'Gagal mengirim email OTP ($status). Coba lagi beberapa saat.';
   }
 
   Future<void> verifikasiOtp(String uid, String kode) async {

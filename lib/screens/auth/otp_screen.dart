@@ -25,7 +25,10 @@ class _VerifikasiOtpScreenState extends State<VerifikasiOtpScreen> {
   int _sisa = 0;
   bool _mengirim = false;
   bool _memeriksa = false;
-  String? _kodeDemo;
+
+  /// Status pengiriman terakhir: null = belum, true = berhasil, false = gagal.
+  bool? _terkirim;
+  String? _pesanGagal;
 
   @override
   void initState() {
@@ -44,18 +47,26 @@ class _VerifikasiOtpScreenState extends State<VerifikasiOtpScreen> {
   Future<void> _kirim() async {
     setState(() => _mengirim = true);
     try {
-      final demo = await AuthService.instance.kirimOtp(widget.profil);
+      await AuthService.instance.kirimOtp(widget.profil);
       if (!mounted) return;
-      setState(() => _kodeDemo = demo);
+      _kode.clear();
+      setState(() {
+        _terkirim = true;
+        _pesanGagal = null;
+      });
       _mulaiHitung();
       tampilPesan(
         context,
-        demo == null
-            ? 'Kode OTP dikirim ke ${widget.profil.email}.'
-            : 'Kode OTP dibuat (mode demo).',
+        'Kode OTP berhasil dikirim ke ${widget.profil.email}.',
       );
     } catch (e) {
-      if (mounted) tampilPesan(context, AuthService.pesanError(e), error: true);
+      if (!mounted) return;
+      final pesan = AuthService.pesanError(e);
+      setState(() {
+        _terkirim = false;
+        _pesanGagal = pesan;
+      });
+      tampilPesan(context, pesan, error: true);
     } finally {
       if (mounted) setState(() => _mengirim = false);
     }
@@ -131,13 +142,30 @@ class _VerifikasiOtpScreenState extends State<VerifikasiOtpScreen> {
                 ),
               ),
               const SizedBox(height: 60),
-              if (_kodeDemo != null) ...[
-                KotakInfo(
-                  'MODE DEMO: layanan email belum diatur (lib/config.dart). '
-                  'Kode OTP Anda: $_kodeDemo',
+              if (_mengirim)
+                const _StatusKirim(
+                  ikon: Icons.schedule_send_outlined,
+                  warna: AppColors.muted,
+                  teks: 'Mengirim kode OTP ke email Anda...',
+                )
+              else if (_terkirim == true)
+                _StatusKirim(
+                  ikon: Icons.mark_email_read_outlined,
+                  warna: AppColors.selesai,
+                  teks:
+                      'Kode OTP terkirim ke ${widget.profil.email}. '
+                      'Berlaku ${Konfig.masaBerlakuOtp.inMinutes} menit dan '
+                      'hanya bisa dipakai satu kali.',
+                )
+              else if (_terkirim == false)
+                _StatusKirim(
+                  ikon: Icons.error_outline,
+                  warna: AppColors.danger,
+                  teks:
+                      '${_pesanGagal ?? 'Gagal mengirim email OTP.'} '
+                      'Tekan "Kirim Ulang OTP".',
                 ),
-                const SizedBox(height: 12),
-              ],
+              const SizedBox(height: 12),
               Kartu(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -205,6 +233,42 @@ class _VerifikasiOtpScreenState extends State<VerifikasiOtpScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _StatusKirim extends StatelessWidget {
+  final IconData ikon;
+  final Color warna;
+  final String teks;
+  const _StatusKirim({
+    required this.ikon,
+    required this.warna,
+    required this.teks,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: warna.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: warna.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(ikon, color: warna, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              teks,
+              style: TextStyle(fontSize: 13, color: warna, height: 1.4),
+            ),
+          ),
+        ],
       ),
     );
   }

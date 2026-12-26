@@ -1,11 +1,12 @@
 /// Pengaturan yang perlu diisi sendiri. Lihat README bagian "Kode OTP email".
 class Konfig {
   /// Pengiriman kode OTP lewat EmailJS (https://www.emailjs.com, paket gratis).
-  /// Biarkan kosong untuk MODE DEMO: kode OTP ditampilkan di layar, tidak
-  /// dikirim ke email. Cocok untuk presentasi tanpa layanan email.
-  static const emailjsServiceId = '';
-  static const emailjsTemplateId = '';
-  static const emailjsPublicKey = '';
+  /// Gmail yang terhubung ke EmailJS hanya menjadi PENGIRIM; penerimanya
+  /// adalah email pasien (parameter template `to_email`). Di template EmailJS,
+  /// kolom "To Email" wajib diisi {{to_email}}.
+  static const emailjsServiceId = 'service_c1z93lo';
+  static const emailjsTemplateId = 'template_xr16s3c';
+  static const emailjsPublicKey = 'KTVFMxIUHXL7mCIMV';
 
   /// Opsional: "Private Key" EmailJS bila mode Strict diaktifkan.
   static const emailjsPrivateKey = '';
