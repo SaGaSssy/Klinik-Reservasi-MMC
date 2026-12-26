@@ -1,0 +1,59 @@
+@startuml usecase_admin
+left to right direction
+skinparam defaultFontName Inter
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #dcfce7
+  BorderColor #15803d
+  ArrowColor #334155
+}
+skinparam actor {
+  BorderColor #15803d
+  BackgroundColor #ffffff
+}
+skinparam rectangle {
+  BorderColor #94a3b8
+  BackgroundColor #ffffff
+}
+
+title Use Case (3/3) — Admin, Klinik MMC
+actor "Admin" as A
+rectangle "Sistem Klinik MMC" {
+  usecase "Login\n(Portal Internal)" as UC_Login
+  usecase "Lihat dasbor ringkasan" as UC_Dasbor
+  usecase "Kelola data pasien\n(tambah, lihat, edit)" as UC_KPasien
+  usecase "Kelola dokter\n(CRUD, aktif/nonaktif)" as UC_KDokter
+  usecase "Buat akun login dokter" as UC_Akun
+  usecase "Kelola poli" as UC_KPoli
+  usecase "Kelola jadwal praktik" as UC_KJadwal
+  usecase "Kelola hari libur" as UC_KLibur
+  usecase "Validasi reservasi" as UC_Valid
+  usecase "Batalkan reservasi" as UC_Batal
+  usecase "Kelola antrean (panggil, panggil\nulang, lewati, tandai selesai)" as UC_KAntre
+  usecase "Lihat & balas ulasan" as UC_Balas
+  usecase "Tanggapi keluhan" as UC_Tanggap
+  usecase "Lihat laporan" as UC_Lap
+  usecase "Ekspor PDF / Excel" as UC_Ekspor
+  usecase "Ubah kata sandi" as UC_Sandi
+  usecase "Logout" as UC_Logout
+}
+A --> UC_Login
+A --> UC_Dasbor
+A --> UC_KPasien
+A --> UC_KDokter
+A --> UC_KPoli
+A --> UC_KJadwal
+A --> UC_KLibur
+A --> UC_Valid
+A --> UC_Batal
+A --> UC_KAntre
+A --> UC_Balas
+A --> UC_Tanggap
+A --> UC_Lap
+A --> UC_Sandi
+A --> UC_Logout
+UC_Akun ..> UC_KDokter : <<extend>>
+UC_Ekspor ..> UC_Lap : <<extend>>
+@enduml

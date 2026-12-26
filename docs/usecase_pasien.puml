@@ -1,0 +1,77 @@
+@startuml usecase_pasien
+
+left to right direction
+skinparam defaultFontName Inter
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #dcfce7
+  BorderColor #15803d
+  ArrowColor #334155
+}
+skinparam actor {
+  BorderColor #15803d
+  BackgroundColor #ffffff
+}
+skinparam rectangle {
+  BorderColor #94a3b8
+  BackgroundColor #ffffff
+}
+
+title Use Case (1/3) — Guest & Pasien, Klinik MMC
+actor "Guest\n(Tamu)" as G
+actor "Pasien" as P
+G <|-- P
+rectangle "Sistem Klinik MMC" {
+  usecase "Lihat daftar poli" as UC_Poli
+  usecase "Lihat dokter &\njadwal praktik" as UC_Dokter
+  usecase "Lihat rating dokter" as UC_RatingLihat
+  usecase "Registrasi akun" as UC_Reg
+  usecase "Verifikasi OTP email" as UC_OTP
+  usecase "Login" as UC_Login
+  usecase "Lupa kata sandi" as UC_Lupa
+  usecase "Kelola profil, info\nkesehatan & kontak darurat" as UC_Profil
+  usecase "Kelola anggota keluarga" as UC_Kel
+  usecase "Buat reservasi" as UC_Res
+  usecase "Pilih poli, dokter,\njadwal & tanggal" as UC_Pilih
+  usecase "Lihat tiket antrean (QR)" as UC_Tiket
+  usecase "Pantau antrean real-time" as UC_Pantau
+  usecase "Ubah jadwal reservasi" as UC_Ubah
+  usecase "Batalkan reservasi" as UC_Batal
+  usecase "Terima pengingat jadwal\n(notifikasi lokal)" as UC_Ingat
+  usecase "Lihat riwayat kunjungan" as UC_Riwayat
+  usecase "Lihat hasil pemeriksaan\n& resep digital" as UC_Hasil
+  usecase "Unduh / cetak PDF" as UC_PDF
+  usecase "Beri rating & ulasan" as UC_Ulas
+  usecase "Kirim keluhan" as UC_Keluhan
+  usecase "Lihat notifikasi" as UC_Notif
+  usecase "Ubah kata sandi" as UC_Sandi
+  usecase "Logout" as UC_Logout
+}
+G --> UC_Poli
+G --> UC_Dokter
+G --> UC_RatingLihat
+G --> UC_Reg
+P --> UC_Login
+P --> UC_Lupa
+P --> UC_Profil
+P --> UC_Kel
+P --> UC_Res
+P --> UC_Tiket
+P --> UC_Pantau
+P --> UC_Ubah
+P --> UC_Batal
+P --> UC_Ingat
+P --> UC_Riwayat
+P --> UC_Hasil
+P --> UC_Ulas
+P --> UC_Keluhan
+P --> UC_Notif
+P --> UC_Sandi
+P --> UC_Logout
+UC_Reg ..> UC_OTP : <<include>>
+UC_Res ..> UC_Pilih : <<include>>
+UC_Ubah ..> UC_Pilih : <<include>>
+UC_PDF ..> UC_Hasil : <<extend>>
+@enduml

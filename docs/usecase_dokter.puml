@@ -1,0 +1,49 @@
+@startuml usecase_dokter
+left to right direction
+skinparam defaultFontName Inter
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #dcfce7
+  BorderColor #15803d
+  ArrowColor #334155
+}
+skinparam actor {
+  BorderColor #15803d
+  BackgroundColor #ffffff
+}
+skinparam rectangle {
+  BorderColor #94a3b8
+  BackgroundColor #ffffff
+}
+
+title Use Case (2/3) — Dokter, Klinik MMC
+actor "Dokter" as D
+rectangle "Sistem Klinik MMC" {
+  usecase "Login\n(Portal Internal)" as UC_Login
+  usecase "Lihat jadwal praktik\n& antrean pasien" as UC_DAntre
+  usecase "Panggil pasien" as UC_Panggil
+  usecase "Lakukan pemeriksaan" as UC_Periksa
+  usecase "Input anamnesis, diagnosis,\ntindakan & resep" as UC_Diag
+  usecase "Buat surat\nketerangan sakit" as UC_Surat
+  usecase "Buat surat rujukan" as UC_Rujuk
+  usecase "Lihat riwayat\nmedis pasien" as UC_RM
+  usecase "Lihat riwayat pemeriksaan" as UC_RP
+  usecase "Lihat notifikasi" as UC_Notif
+  usecase "Ubah kata sandi" as UC_Sandi
+  usecase "Logout" as UC_Logout
+}
+D --> UC_Login
+D --> UC_DAntre
+D --> UC_Panggil
+D --> UC_Periksa
+D --> UC_RM
+D --> UC_RP
+D --> UC_Notif
+D --> UC_Sandi
+D --> UC_Logout
+UC_Periksa ..> UC_Diag : <<include>>
+UC_Surat ..> UC_Periksa : <<extend>>
+UC_Rujuk ..> UC_Periksa : <<extend>>
+@enduml

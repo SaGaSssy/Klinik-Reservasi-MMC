@@ -1,0 +1,226 @@
+@startuml erd
+skinparam defaultFontName Inter
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 70
+skinparam class {
+  BackgroundColor #ffffff
+  BorderColor #15803d
+  HeaderBackgroundColor #dcfce7
+  ArrowColor #334155
+}
+hide circle
+hide methods
+title ERD — Aplikasi Reservasi & Antrean Klinik MMC (Cloud Firestore)
+
+entity "USERS" as users {
+  * uid : string <<PK>>
+  --
+  role : admin | dokter | pasien
+  nama : string
+  email : string
+  noHp : string
+  nik : string
+  jenisKelamin : string
+  tanggalLahir : date
+  alamat : string
+  noRm : string
+  golDarah, alergi : string
+  riwayatPenyakit, obatDikonsumsi,
+  riwayatOperasi : string
+  kontakNama, kontakHubungan,
+  kontakHp : string
+  dokterId : string <<FK>>
+  username : string
+  aktif : bool
+  emailTerverifikasi : bool
+  punyaAkun : bool
+  createdAt : timestamp
+}
+
+entity "ANGGOTA_KELUARGA\n(users/{uid}/keluarga)" as kel {
+  * id : string <<PK>>
+  --
+  * uid : string <<FK>>
+  nama : string
+  hubungan : string
+  jenisKelamin : string
+  tanggalLahir : date
+  noRm : string
+}
+
+entity "USERNAMES" as uname {
+  * username : string <<PK>>
+  --
+  * uid : string <<FK>>
+  email : string
+}
+
+entity "OTP" as otp {
+  * uid : string <<PK, FK>>
+  --
+  hash : string
+  kadaluarsa : timestamp
+  percobaan : int
+}
+
+entity "POLI" as poli {
+  * id : string <<PK>>
+  --
+  nama : string
+  deskripsi : string
+  jamOperasional : string
+  urutan : int
+  aktif : bool
+}
+
+entity "DOKTER" as dokter {
+  * id : string <<PK>>
+  --
+  * poliId : string <<FK>>
+  uid : string <<FK>>
+  nama : string
+  spesialisasi : string
+  sip : string
+  noHp : string
+  tentang : string
+  email : string
+  username : string
+  aktif : bool
+}
+
+entity "JADWAL" as jadwal {
+  * id : string <<PK>>
+  --
+  * dokterId : string <<FK>>
+  * poliId : string <<FK>>
+  hari : list<string>
+  jamMulai : time
+  jamSelesai : time
+  kuota : int
+}
+
+entity "SESI\n(id = jadwalId_tanggal)" as sesi {
+  * id : string <<PK>>
+  --
+  * jadwalId : string <<FK>>
+  tanggal : date
+  jumlah : int
+  dipanggil : int
+}
+
+entity "LIBUR" as libur {
+  * tanggal : date <<PK>>
+  --
+  keterangan : string
+}
+
+entity "COUNTER" as counter {
+  * id : string <<PK>>
+  --
+  nilai : int
+}
+
+entity "ANTREAN\n(reservasi)" as antrean {
+  * id : string <<PK>>
+  --
+  * pasienId : string <<FK>>
+  keluargaId : string <<FK>>
+  * jadwalId : string <<FK>>
+  * dokterId : string <<FK>>
+  pemeriksaanId : string <<FK>>
+  kodeBooking : string
+  noRm : string
+  tanggal : date
+  jamMulai, jamSelesai : time
+  nomor : int
+  keluhan : string
+  status : terdaftar | dipanggil |
+           selesai | dibatalkan
+  dikonfirmasi : bool
+  dilewati : bool
+  alasanBatal : string
+  dibatalkanOleh : string
+  diulas : bool
+  createdAt, updatedAt : timestamp
+}
+
+entity "PEMERIKSAAN\n(rekam medis)" as periksa {
+  * id : string <<PK>>
+  --
+  * antreanId : string <<FK>>
+  * pasienId : string <<FK>>
+  * dokterId : string <<FK>>
+  noRm : string
+  tanggal : date
+  keluhanUtama, riwayatSekarang : string
+  tekananDarah : string
+  suhu, beratBadan, tinggiBadan : number
+  diagnosis, kategoriDiagnosis : string
+  tindakan : list<string>
+  lamaIstirahat, keteranganSurat : string
+  tujuanRujukan, alasanRujukan : string
+}
+
+entity "ITEM_RESEP\n(di dalam pemeriksaan.resep)" as resep {
+  nama : string
+  dosis : string
+  jumlah : string
+  aturan : string
+}
+
+entity "ULASAN\n(id = antreanId)" as ulasan {
+  * id : string <<PK, FK>>
+  --
+  * pasienId : string <<FK>>
+  * dokterId : string <<FK>>
+  bintang : int (1–5)
+  komentar : string
+  balasan : string
+  createdAt : timestamp
+}
+
+entity "KELUHAN" as keluhan {
+  * id : string <<PK>>
+  --
+  * pasienId : string <<FK>>
+  isi : string
+  status : diproses | selesai
+  tanggapan : string
+  createdAt : timestamp
+}
+
+entity "NOTIFIKASI" as notif {
+  * id : string <<PK>>
+  --
+  * userId : string <<FK>>
+  judul : string
+  isi : string
+  jenis : string
+  refId : string
+  dibaca : bool
+  createdAt : timestamp
+}
+
+poli ||--o{ dokter : memiliki
+poli ||--o{ jadwal : ""
+dokter ||--o{ jadwal : praktik
+jadwal ||--o{ sesi : "per tanggal"
+jadwal ||--o{ antrean : ""
+dokter ||--o{ antrean : menangani
+users ||--o{ antrean : memesan
+kel |o--o{ antrean : "untuk"
+users ||--o{ kel : memiliki
+users |o--o| dokter : "akun login"
+users ||--o| uname : ""
+users ||--o| otp : ""
+antrean ||--o| periksa : menghasilkan
+periksa ||--o{ resep : berisi
+dokter ||--o{ periksa : memeriksa
+antrean ||--o| ulasan : dinilai
+dokter ||--o{ ulasan : ""
+users ||--o{ keluhan : mengirim
+users ||--o{ notif : menerima
+@enduml
